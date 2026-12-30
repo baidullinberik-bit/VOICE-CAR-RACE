@@ -27,11 +27,17 @@ const cars = [
 
 const carEmojis = ["🏎️", "🚗", "🏎️", "🚘", "🏎️", "🚗"];
 
-let currentPlayers = [];
+let currentScreen = null;
 let countdownInterval = null;
-let raceFinished = false;
+let countdownTarget = null;
+let lastOrder = "";
+let finished = false;
 
 function showScreen(screen) {
+  if (currentScreen === screen) return;
+
+  currentScreen = screen;
+
   lobbyScreen.style.display = "none";
   raceScreen.style.display = "none";
   resultScreen.style.display = "none";
@@ -39,54 +45,48 @@ function showScreen(screen) {
   screen.style.display = "block";
 }
 
-socket.on("connect", () => {
-  console.log("VOICE CAR RACE TV connected");
-});
-
 socket.on("tv:qr", data => {
   qrBox.innerHTML = "";
 
   const img = document.createElement("img");
   img.src = data.qr;
   img.alt = "Ойынға қосылу QR коды";
-  img.style.width = "100%";
-  img.style.height = "100%";
-
   qrBox.appendChild(img);
 
   console.log("Join URL:", data.joinUrl);
 });
 
 socket.on("game:update", data => {
-  currentPlayers = data.players || [];
+  const players = data.players || [];
 
-  playerCount.textContent = currentPlayers.length;
+  playerCount.textContent = players.length;
 
   if (data.status === "waiting") {
     showScreen(lobbyScreen);
-
-    startBtn.disabled = currentPlayers.length === 0;
+    startBtn.disabled = players.length === 0;
     startBtn.textContent = "ОЙЫНДЫ БАСТАУ";
-
-    raceFinished = false;
+    finished = false;
+    return;
   }
 
   if (data.status === "countdown") {
     showScreen(raceScreen);
-
     startBtn.disabled = true;
 
-    runCountdown(data.countdownEndsAt);
+    if (countdownTarget !== data.countdownEndsAt) {
+      runCountdown(data.countdownEndsAt);
+    }
+    return;
   }
 
   if (data.status === "racing") {
     showScreen(raceScreen);
-
     startBtn.disabled = true;
     countdown.textContent = "";
 
     updateTimer(data.remaining);
-    renderRace(currentPlayers);
+    renderRace(players);
+    return;
   }
 
   if (data.status === "finished") {
@@ -96,8 +96,7 @@ socket.on("game:update", data => {
 
 function runCountdown(endTime) {
   clearInterval(countdownInterval);
-
-  countdown.style.display = "block";
+  countdownTarget = endTime;
 
   countdownInterval = setInterval(() => {
     const remaining = Math.max(0, endTime - Date.now());
@@ -111,6 +110,7 @@ function runCountdown(endTime) {
 
       setTimeout(() => {
         countdown.textContent = "";
+        countdownTarget = null;
       }, 800);
     }
   }, 100);
@@ -118,7 +118,6 @@ function runCountdown(endTime) {
 
 function updateTimer(milliseconds) {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
-
   const minutes = Math.floor(seconds / 60);
   const remainder = seconds % 60;
 
@@ -153,45 +152,49 @@ function renderRace(players) {
       const progress = document.createElement("div");
       progress.className = "lane-progress";
 
-      track.appendChild(progress);
-      track.appendChild(car);
-
-      lane.appendChild(name);
-      lane.appendChild(track);
+      track.append(progress, car);
+      lane.append(name, track);
     }
 
-    const nameElement = lane.querySelector(".lane-name");
-    const carElement = lane.querySelector(".race-car");
-    const progressElement = lane.querySelector(".lane-progress");
+    lane.querySelector(".lane-name").textContent =
+      `${index + 1}. ${player.name}`;
 
-    nameElement.textContent = `${index + 1}. ${player.name}`;
-
-    carElement.textContent =
-      carEmojis[player.car] || "🏎️";
-
-    carElement.title = cars[player.car] || "Supercar";
-    carElement.style.left =
+    const car = lane.querySelector(".race-car");
+    car.textContent = carEmojis[player.car] || "🏎️";
+    car.title = cars[player.car] || "Supercar";
+    car.style.left =
       `calc(${Math.min(100, player.progress)}% - 35px)`;
+    car.style.color = player.color;
 
-    carElement.style.color = player.color;
-
-    progressElement.style.width =
+    lane.querySelector(".lane-progress").style.width =
       Math.min(100, player.progress) + "%";
 
     lane.style.borderColor = player.color || "#00eaff";
-
-    // Көшбасшылар жоғарыға көтеріледі
-    raceLanes.appendChild(lane);
   });
 
-  // Ойыннан шыққан қатысушылардың жолын өшіру
-  const activeIds = new Set(players.map(p => "lane-" + p.id));
+  const activeIds = new Set(
+    players.map(player => "lane-" + player.id)
+  );
 
   [...raceLanes.children].forEach(lane => {
-    if (!activeIds.has(lane.id)) {
-      lane.remove();
-    }
+    if (!activeIds.has(lane.id)) lane.remove();
   });
+
+  // Тек орын өзгергенде ғана жолақтардың орнын ауыстыру
+  const order = sorted.map(p => p.id).join("|");
+
+  if (order !== lastOrder) {
+    sorted.forEach((player, index) => {
+      const lane = document.getElementById("lane-" + player.id);
+      const current = raceLanes.children[index];
+
+      if (current !== lane) {
+        raceLanes.insertBefore(lane, current || null);
+      }
+    });
+
+    lastOrder = order;
+  }
 
   renderRanking(sorted);
 }
@@ -210,8 +213,7 @@ function renderRanking(players) {
     name.textContent = player.name;
 
     const percent = document.createElement("span");
-    percent.textContent =
-      Math.round(player.progress) + "%";
+    percent.textContent = Math.round(player.progress) + "%";
 
     item.append(position, name, percent);
     rankingList.appendChild(item);
@@ -223,19 +225,18 @@ socket.on("race:started", () => {
 
   setTimeout(() => {
     countdown.textContent = "";
+    countdownTarget = null;
   }, 800);
 });
 
 socket.on("race:finished", data => {
-  raceFinished = true;
-
+  finished = true;
   clearInterval(countdownInterval);
 
   showScreen(resultScreen);
+  podium.innerHTML = "";
 
   const winners = data.winners || [];
-
-  podium.innerHTML = "";
 
   const positions = [
     { label: "🥇 1-ОРЫН", className: "first" },
@@ -245,8 +246,7 @@ socket.on("race:finished", data => {
 
   winners.forEach((player, index) => {
     const card = document.createElement("div");
-    card.className =
-      "podium-card " + positions[index].className;
+    card.className = "podium-card " + positions[index].className;
 
     const position = document.createElement("h2");
     position.textContent = positions[index].label;
@@ -276,10 +276,13 @@ startBtn.addEventListener("click", () => {
 
 restartBtn.addEventListener("click", () => {
   socket.emit("race:restart");
-  podium.innerHTML = "";
+
   raceLanes.innerHTML = "";
   rankingList.innerHTML = "";
-  countdown.textContent = "";
+  podium.innerHTML = "";
+
+  lastOrder = "";
+  countdownTarget = null;
 });
 
 socket.on("connect_error", error => {
