@@ -230,14 +230,14 @@ button:disabled {
   gap: 8px;
 }
 
-/* ӘР ОЙЫНШЫНЫҢ ЖОЛАҒЫ */
+/* ОЙЫНШЫ ЕСІМІ + ЖАРЫС ЖОЛАҒЫ */
 
 .race-lane {
   --car-color: #00eaff;
 
   position: relative;
   display: grid;
-  grid-template-columns: 155px 190px minmax(100px, 1fr);
+  grid-template-columns: 155px minmax(100px, 1fr);
   align-items: center;
   min-height: 74px;
   padding: 7px 10px;
@@ -261,16 +261,13 @@ button:disabled {
   font-weight: 800;
 }
 
+/* КӨЛІК АТАУЫ КӨРСЕТІЛМЕЙДІ */
+
 .lane-model {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--car-color);
-  font-family: Orbitron, sans-serif;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .4px;
+  display: none !important;
 }
+
+/* ЖАРЫС ЖОЛАҒЫ */
 
 .lane-track {
   position: relative;
@@ -473,7 +470,7 @@ button:disabled {
   box-shadow: 0 0 25px rgba(255, 180, 0, .35);
 }
 
-/* ТЕЛЕФОНҒА АРНАЛҒАН СТИЛЬ */
+/* ТЕЛЕФОН */
 
 #playerName {
   display: block;
@@ -511,19 +508,15 @@ footer {
   letter-spacing: 3px;
 }
 
-/* ЭКРАН ӨЛШЕМІНЕ БЕЙІМДЕУ */
+/* БЕЙІМДЕЛГЕН ЭКРАН */
 
 @media (max-width: 900px) {
   .race-lane {
-    grid-template-columns: 110px 130px minmax(80px, 1fr);
+    grid-template-columns: 125px minmax(80px, 1fr);
   }
 
   .lane-name {
     font-size: 12px;
-  }
-
-  .lane-model {
-    font-size: 8px;
   }
 }
 
@@ -556,10 +549,6 @@ footer {
     grid-template-columns: 85px minmax(70px, 1fr);
     gap: 7px;
     min-height: 65px;
-  }
-
-  .lane-model {
-    display: none;
   }
 
   .lane-name {
