@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOICE CAR RACE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="screen">
+
+    <header>
+      <div class="brand">🏁 VOICE CAR RACE</div>
+      <div class="subtitle">THE ULTIMATE VOICE CHALLENGE</div>
+    </header>
+
+    <!-- БАСТАПҚЫ ЭКРАН -->
+    <section id="lobbyScreen" class="lobby">
+
+      <div class="qr-panel">
+        <div class="qr-title">ОЙЫНҒА ҚОСЫЛУ</div>
+        <div id="qrcode">QR КОД</div>
+        <p>Телефон камерасымен QR кодты сканерлеңіз</p>
+      </div>
+
+      <div class="info-panel">
+        <div class="count-label">ҚАТЫСУШЫЛАР</div>
+        <div id="playerCount">0</div>
+        <div class="count-caption">ОЙЫНШЫ ҚОСЫЛДЫ</div>
+        <button id="startBtn" disabled>ОЙЫНДЫ БАСТАУ</button>
+      </div>
+
+    </section>
+
+    <!-- ЖАРЫС ЭКРАНЫ -->
+    <section id="raceScreen" style="display:none">
+
+      <div class="race-header">
+        <div class="race-title">🏎️ ЖАРЫС БАСТАЛДЫ!</div>
+        <div id="raceTimer">01:30</div>
+      </div>
+
+      <div id="countdown"></div>
+
+      <div class="track">
+        <div class="finish-line">FINISH</div>
+        <div id="raceLanes"></div>
+      </div>
+
+      <div class="ranking-panel">
+        <h2>🏆 ҚАЗІРГІ РЕЙТИНГ</h2>
+        <div id="rankingList"></div>
+      </div>
+
+    </section>
+
+    <!-- НӘТИЖЕ ЭКРАНЫ -->
+    <section id="resultScreen" style="display:none">
+
+      <h1 class="result-title">🏆 ЖАРЫС АЯҚТАЛДЫ!</h1>
+
+      <div id="podium"></div>
+
+      <button id="restartBtn">ОЙЫНДЫ ҚАЙТА БАСТАУ</button>
+
+    </section>
+
+    <footer>START YOUR ENGINE • GET READY • RACE!</footer>
+
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="tv.js"></script>
+
+</body>
+</html>

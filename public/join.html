@@ -1,0 +1,46 @@
+
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOICE CAR RACE — Қосылу</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="screen">
+    <header>
+      <div class="brand">🏎️ VOICE CAR RACE</div>
+      <div class="subtitle">THE ULTIMATE VOICE CHALLENGE</div>
+    </header>
+
+    <section class="info-panel">
+      <h2>ЖАРЫСҚА ҚОСЫЛУ</h2>
+
+      <input
+        id="playerName"
+        type="text"
+        maxlength="20"
+        placeholder="Атыңызды енгізіңіз"
+      >
+
+      <button id="joinBtn">ОЙЫНҒА ҚОСЫЛУ</button>
+
+      <div id="message"></div>
+
+      <button id="micBtn" style="display:none">
+        🎤 МИКРОФОНДЫ ҚОСУ
+      </button>
+
+      <div id="voiceLevel" style="font-size:24px;margin-top:20px">
+        ДАУЫС ДЕҢГЕЙІ: 0%
+      </div>
+
+      <div id="micStatus"></div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="join.js"></script>
+</body>
+</html>

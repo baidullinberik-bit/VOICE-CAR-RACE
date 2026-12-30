@@ -1,0 +1,558 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --cyan: #00eaff;
+  --purple: #a855ff;
+  --blue: #176bff;
+  --dark: #050817;
+  --panel: rgba(12, 20, 48, 0.88);
+}
+
+body {
+  min-height: 100vh;
+  color: white;
+  font-family: 'Inter', sans-serif;
+  background:
+    radial-gradient(ellipse at 20% 20%, #17265c 0%, transparent 40%),
+    radial-gradient(ellipse at 80% 70%, #32115a 0%, transparent 40%),
+    #030510;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,234,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,234,255,.045) 1px, transparent 1px);
+  background-size: 45px 45px;
+  z-index: -1;
+}
+
+.screen {
+  width: 100%;
+  min-height: 100vh;
+  padding: 28px 35px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.brand {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(28px, 4vw, 55px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: white;
+  text-shadow:
+    0 0 10px var(--cyan),
+    0 0 30px var(--blue);
+}
+
+.subtitle {
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 6px;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+/* БАСТАПҚЫ ЭКРАН */
+
+.lobby {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 65px;
+  min-height: 65vh;
+  flex-wrap: wrap;
+}
+
+.qr-panel,
+.info-panel {
+  background: var(--panel);
+  border: 1px solid rgba(0,234,255,.4);
+  border-radius: 24px;
+  padding: 35px;
+  box-shadow:
+    0 0 25px rgba(0,234,255,.13),
+    inset 0 0 25px rgba(0,234,255,.04);
+  text-align: center;
+  backdrop-filter: blur(15px);
+}
+
+.qr-title {
+  font-family: 'Orbitron', sans-serif;
+  color: var(--cyan);
+  font-size: 19px;
+  margin-bottom: 22px;
+}
+
+#qrcode {
+  width: 230px;
+  height: 230px;
+  padding: 10px;
+  margin: auto;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#qrcode img {
+  display: block;
+  object-fit: contain;
+}
+
+.qr-panel p {
+  color: #b9c9e9;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.count-label {
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  font-size: 16px;
+}
+
+#playerCount {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 90px;
+  font-weight: 900;
+  color: white;
+  text-shadow: 0 0 25px var(--cyan);
+  margin: 15px 0;
+}
+
+.count-caption {
+  color: #a8b9d9;
+  letter-spacing: 3px;
+  margin-bottom: 30px;
+}
+
+button {
+  border: none;
+  padding: 18px 32px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #00d9ff, #2475ff);
+  color: #03101d;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 0 25px rgba(0,234,255,.4);
+  transition: .25s;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 0 35px rgba(0,234,255,.8);
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* ЖАРЫС ЭКРАНЫ */
+
+#raceScreen {
+  width: 100%;
+  animation: screenIn .5s ease;
+}
+
+.race-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  padding: 20px 28px;
+  border: 1px solid rgba(0,234,255,.35);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.race-title {
+  font-family: 'Orbitron', sans-serif;
+  color: var(--cyan);
+  font-size: clamp(18px, 2.5vw, 30px);
+  font-weight: 900;
+  text-shadow: 0 0 15px var(--cyan);
+}
+
+#raceTimer {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 20px var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+
+#countdown {
+  position: fixed;
+  z-index: 20;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(90px, 18vw, 190px);
+  font-weight: 900;
+  color: white;
+  text-shadow:
+    0 0 20px var(--cyan),
+    0 0 60px var(--blue);
+  pointer-events: none;
+}
+
+.track {
+  position: relative;
+  min-height: 300px;
+  padding: 20px 65px 20px 20px;
+  border: 1px solid rgba(0,234,255,.4);
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(10,20,48,.95), rgba(3,7,20,.98));
+  box-shadow: 0 0 35px rgba(0,100,255,.12);
+  overflow: hidden;
+}
+
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 70px,
+    rgba(0,234,255,.08) 71px,
+    transparent 73px
+  );
+  pointer-events: none;
+}
+
+#raceLanes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  z-index: 2;
+}
+
+.race-lane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 65px;
+  padding: 7px 10px;
+  gap: 15px;
+  border: 1px solid rgba(0,234,255,.22);
+  border-radius: 10px;
+  background: rgba(5,13,35,.82);
+  transition:
+    border-color .3s,
+    background .3s,
+    transform .3s;
+  animation: laneIn .4s ease;
+}
+
+.lane-name {
+  width: 170px;
+  min-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 13px;
+  color: #dcecff;
+}
+
+.lane-track {
+  position: relative;
+  flex: 1;
+  height: 43px;
+  border-bottom: 2px dashed rgba(0,234,255,.4);
+  background:
+    linear-gradient(90deg, rgba(0,234,255,.03), rgba(168,85,255,.08));
+}
+
+.lane-progress {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 3px;
+  background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan);
+  transition: width .12s linear;
+}
+
+.race-car {
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  font-size: 32px;
+  line-height: 1;
+  z-index: 3;
+  transition: left .12s linear;
+  filter: drop-shadow(0 0 9px var(--cyan));
+  white-space: nowrap;
+}
+
+.finish-line {
+  position: absolute;
+  right: 12px;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: white;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      #fff 0px,
+      #fff 8px,
+      #111 8px,
+      #111 16px
+    );
+  box-shadow: 0 0 25px var(--cyan);
+}
+
+/* ТОП-10 */
+
+.ranking-panel {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid rgba(168,85,255,.4);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.ranking-panel h2 {
+  color: var(--purple);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+#rankingList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.ranking-item {
+  display: grid;
+  grid-template-columns: 45px 1fr 65px;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: rgba(25,35,75,.75);
+  border: 1px solid rgba(255,255,255,.07);
+  font-weight: 700;
+  transition: .3s;
+}
+
+.ranking-item span:first-child {
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+}
+
+.ranking-item span:last-child {
+  text-align: right;
+  color: #a9eaff;
+}
+
+/* ЖЕҢІМПАЗДАР */
+
+#resultScreen {
+  text-align: center;
+  padding: 30px 10px;
+  animation: screenIn .7s ease;
+}
+
+.result-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(25px, 4vw, 45px);
+  color: #ffe68a;
+  text-shadow: 0 0 25px #ffb700;
+  margin-bottom: 40px;
+}
+
+#podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+
+.podium-card {
+  width: min(260px, 90vw);
+  padding: 25px 15px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 0 30px rgba(0,234,255,.15);
+}
+
+.podium-card.first {
+  min-height: 290px;
+  border-color: #ffd700;
+  box-shadow: 0 0 35px rgba(255,215,0,.35);
+}
+
+.podium-card.second {
+  min-height: 240px;
+  border-color: #c0c0c0;
+  box-shadow: 0 0 30px rgba(192,192,192,.25);
+}
+
+.podium-card.third {
+  min-height: 210px;
+  border-color: #cd7f32;
+  box-shadow: 0 0 30px rgba(205,127,50,.25);
+}
+
+.podium-card h2 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 17px;
+  margin: 14px 0;
+}
+
+.podium-card p {
+  color: #a9c9ee;
+  font-size: 13px;
+}
+
+#restartBtn {
+  margin: 20px auto;
+  background: linear-gradient(110deg, #ffd700, #ff8c00);
+  box-shadow: 0 0 30px rgba(255,180,0,.35);
+}
+
+/* ТЕЛЕФОН */
+
+#playerName {
+  width: 100%;
+  max-width: 350px;
+  padding: 16px;
+  margin: 15px auto;
+  border-radius: 10px;
+  border: 1px solid var(--cyan);
+  background: #071127;
+  color: white;
+  font-size: 17px;
+}
+
+#message,
+#micStatus {
+  margin-top: 15px;
+  color: var(--cyan);
+  line-height: 1.6;
+}
+
+#micBtn {
+  margin-top: 20px;
+}
+
+/* АНИМАЦИЯ */
+
+@keyframes screenIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes laneIn {
+  from {
+    opacity: 0;
+    transform: translateX(-25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+footer {
+  text-align: center;
+  color: #6685b5;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 4px;
+  font-size: 10px;
+  padding: 25px 5px;
+  margin-top: 25px;
+}
+
+/* БЕЙІМДЕЛГЕН ДИЗАЙН */
+
+@media (max-width: 700px) {
+  .screen {
+    padding: 15px;
+  }
+
+  .lobby {
+    gap: 20px;
+  }
+
+  .qr-panel,
+  .info-panel {
+    width: 100%;
+    padding: 22px;
+  }
+
+  #qrcode {
+    width: 200px;
+    height: 200px;
+  }
+
+  .lane-name {
+    width: 90px;
+    min-width: 90px;
+    font-size: 10px;
+  }
+
+  .track {
+    padding-left: 8px;
+    padding-right: 50px;
+  }
+
+  #rankingList {
+    grid-template-columns: 1fr;
+  }
+
+  .race-header {
+    padding: 13px;
+  }
+
+  .finish-line {
+    width: 30px;
+  }
+}

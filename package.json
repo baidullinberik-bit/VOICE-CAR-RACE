@@ -1,0 +1,19 @@
+
+{
+  "name": "voice-car-race",
+  "version": "1.0.0",
+  "description": "VOICE CAR RACE multiplayer game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}
