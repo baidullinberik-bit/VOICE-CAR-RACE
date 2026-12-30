@@ -1,42 +1,45 @@
 
 const socket = io();
 
-const lobbyScreen = document.getElementById("lobbyScreen");
-const raceScreen = document.getElementById("raceScreen");
-const resultScreen = document.getElementById("resultScreen");
+const $ = id => document.getElementById(id);
 
-const qrBox = document.getElementById("qrcode");
-const playerCount = document.getElementById("playerCount");
-const startBtn = document.getElementById("startBtn");
-const restartBtn = document.getElementById("restartBtn");
+const lobbyScreen = $("lobbyScreen");
+const raceScreen = $("raceScreen");
+const resultScreen = $("resultScreen");
 
-const raceTimer = document.getElementById("raceTimer");
-const countdown = document.getElementById("countdown");
-const raceLanes = document.getElementById("raceLanes");
-const rankingList = document.getElementById("rankingList");
-const podium = document.getElementById("podium");
+const qrBox = $("qrcode");
+const playerCount = $("playerCount");
+const startBtn = $("startBtn");
+const restartBtn = $("restartBtn");
 
-const cars = [
-  "Lamborghini Aventador SVJ",
-  "Ferrari SF90 Stradale",
-  "McLaren 765LT",
-  "Bugatti Chiron",
-  "Koenigsegg Jesko",
-  "Porsche 911 GT3 RS"
+const raceTimer = $("raceTimer");
+const countdown = $("countdown");
+const raceLanes = $("raceLanes");
+const rankingList = $("rankingList");
+const podium = $("podium");
+
+const carNames = [
+  "LAMBORGHINI AVENTADOR SVJ",
+  "FERRARI SF90 STRADALE",
+  "MCLAREN 765LT",
+  "BUGATTI CHIRON",
+  "KOENIGSEGG JESKO",
+  "PORSCHE 911 GT3 RS"
 ];
 
-const carEmojis = ["🏎️", "🚗", "🏎️", "🚘", "🏎️", "🚗"];
+const laneElements = new Map();
+const rankingElements = new Map();
 
-let currentScreen = null;
+let activeScreen = null;
+let lastLaneOrder = "";
+let lastRankingOrder = "";
 let countdownInterval = null;
-let countdownTarget = null;
-let lastOrder = "";
-let finished = false;
+let countdownEnd = null;
 
 function showScreen(screen) {
-  if (currentScreen === screen) return;
+  if (activeScreen === screen) return;
 
-  currentScreen = screen;
+  activeScreen = screen;
 
   lobbyScreen.style.display = "none";
   raceScreen.style.display = "none";
@@ -45,14 +48,18 @@ function showScreen(screen) {
   screen.style.display = "block";
 }
 
+socket.on("connect", () => {
+  console.log("VOICE CAR RACE connected");
+});
+
 socket.on("tv:qr", data => {
-  qrBox.innerHTML = "";
+  qrBox.replaceChildren();
 
   const img = document.createElement("img");
   img.src = data.qr;
   img.alt = "Ойынға қосылу QR коды";
-  qrBox.appendChild(img);
 
+  qrBox.appendChild(img);
   console.log("Join URL:", data.joinUrl);
 });
 
@@ -62,18 +69,22 @@ socket.on("game:update", data => {
   playerCount.textContent = players.length;
 
   if (data.status === "waiting") {
+    clearInterval(countdownInterval);
+    countdownEnd = null;
+
     showScreen(lobbyScreen);
+
     startBtn.disabled = players.length === 0;
     startBtn.textContent = "ОЙЫНДЫ БАСТАУ";
-    finished = false;
     return;
   }
 
   if (data.status === "countdown") {
     showScreen(raceScreen);
     startBtn.disabled = true;
+    startBtn.textContent = "ДАЙЫНДАЛЫҢЫЗ!";
 
-    if (countdownTarget !== data.countdownEndsAt) {
+    if (countdownEnd !== data.countdownEndsAt) {
       runCountdown(data.countdownEndsAt);
     }
     return;
@@ -82,8 +93,8 @@ socket.on("game:update", data => {
   if (data.status === "racing") {
     showScreen(raceScreen);
     startBtn.disabled = true;
-    countdown.textContent = "";
 
+    countdown.textContent = "";
     updateTimer(data.remaining);
     renderRace(players);
     return;
@@ -96,35 +107,127 @@ socket.on("game:update", data => {
 
 function runCountdown(endTime) {
   clearInterval(countdownInterval);
-  countdownTarget = endTime;
+  countdownEnd = endTime;
 
-  countdownInterval = setInterval(() => {
+  countdown.style.display = "block";
+
+  const tick = () => {
     const remaining = Math.max(0, endTime - Date.now());
     const seconds = Math.ceil(remaining / 1000);
 
-    if (seconds > 0) {
-      countdown.textContent = seconds;
-    } else {
-      countdown.textContent = "GO!";
+    countdown.textContent = seconds > 0 ? seconds : "GO!";
+
+    if (remaining <= 0) {
       clearInterval(countdownInterval);
 
       setTimeout(() => {
         countdown.textContent = "";
-        countdownTarget = null;
-      }, 800);
+        countdownEnd = null;
+      }, 700);
     }
-  }, 100);
+  };
+
+  tick();
+  countdownInterval = setInterval(tick, 100);
 }
 
 function updateTimer(milliseconds) {
-  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
 
   raceTimer.textContent =
     String(minutes).padStart(2, "0") +
     ":" +
-    String(remainder).padStart(2, "0");
+    String(seconds).padStart(2, "0");
+}
+
+// Оңға қарап тұрған спорттық көлік силуэті
+function createCarSVG() {
+  return `
+    <svg viewBox="0 0 160 64" class="supercar-svg"
+         xmlns="http://www.w3.org/2000/svg"
+         aria-label="Жарыс көлігі">
+      <defs>
+        <linearGradient id="carBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="35%" stop-color="var(--car-color)"/>
+          <stop offset="100%" stop-color="#10172b"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Көлік шанағы: алдыңғы бөлігі оң жақта -->
+      <path d="M8 43 L15 31 L39 27 L59 12
+               Q67 6 83 9 L111 20
+               L133 25 L151 36
+               L157 44 L151 49
+               L12 49 Z"
+            fill="url(#carBody)"
+            stroke="var(--car-color)"
+            stroke-width="2"/>
+
+      <!-- Терезелер -->
+      <path d="M48 26 L64 12 Q70 9 82 12
+               L105 22 L111 26 Z"
+            fill="#07182c"
+            stroke="#8cefff"
+            stroke-width="1.5"/>
+
+      <!-- Алдыңғы әйнек -->
+      <path d="M108 27 L129 30 L143 39
+               L114 39 Z"
+            fill="#0b2740"
+            stroke="#8cefff"
+            stroke-width="1.2"/>
+
+      <!-- Жарық -->
+      <path d="M145 35 L155 39 L151 43 L140 41 Z"
+            fill="#e9ffff"/>
+
+      <!-- Дөңгелектер -->
+      <circle cx="39" cy="47" r="10" fill="#05070d"
+              stroke="#9eb8d9" stroke-width="3"/>
+      <circle cx="39" cy="47" r="4" fill="#00eaff"/>
+
+      <circle cx="124" cy="47" r="10" fill="#05070d"
+              stroke="#9eb8d9" stroke-width="3"/>
+      <circle cx="124" cy="47" r="4" fill="#00eaff"/>
+
+      <!-- Неон астындағы жарық -->
+      <path d="M24 55 L139 55"
+            stroke="var(--car-color)"
+            stroke-width="3"
+            stroke-linecap="round"
+            opacity=".9"/>
+    </svg>
+  `;
+}
+
+function createLane(player) {
+  const lane = document.createElement("div");
+  lane.className = "race-lane";
+  lane.id = "lane-" + player.id;
+
+  const name = document.createElement("div");
+  name.className = "lane-name";
+
+  const model = document.createElement("div");
+  model.className = "lane-model";
+
+  const track = document.createElement("div");
+  track.className = "lane-track";
+
+  const progress = document.createElement("div");
+  progress.className = "lane-progress";
+
+  const car = document.createElement("div");
+  car.className = "race-car";
+  car.innerHTML = createCarSVG();
+
+  track.append(progress, car);
+  lane.append(name, model, track);
+
+  return lane;
 }
 
 function renderRace(players) {
@@ -132,91 +235,106 @@ function renderRace(players) {
     (a, b) => b.progress - a.progress
   );
 
-  sorted.forEach((player, index) => {
-    let lane = document.getElementById("lane-" + player.id);
+  const activeIds = new Set(sorted.map(p => p.id));
+
+  // Жолақтарды тек жаңа ойыншы келгенде жасау
+  for (const player of sorted) {
+    let lane = laneElements.get(player.id);
 
     if (!lane) {
-      lane = document.createElement("div");
-      lane.id = "lane-" + player.id;
-      lane.className = "race-lane";
-
-      const name = document.createElement("div");
-      name.className = "lane-name";
-
-      const track = document.createElement("div");
-      track.className = "lane-track";
-
-      const car = document.createElement("div");
-      car.className = "race-car";
-
-      const progress = document.createElement("div");
-      progress.className = "lane-progress";
-
-      track.append(progress, car);
-      lane.append(name, track);
+      lane = createLane(player);
+      laneElements.set(player.id, lane);
     }
 
-    lane.querySelector(".lane-name").textContent =
-      `${index + 1}. ${player.name}`;
+    updateLane(lane, player);
+  }
 
-    const car = lane.querySelector(".race-car");
-    car.textContent = carEmojis[player.car] || "🏎️";
-    car.title = cars[player.car] || "Supercar";
-    car.style.left =
-      `calc(${Math.min(100, player.progress)}% - 35px)`;
-    car.style.color = player.color;
+  // Ойыннан кеткен ойыншының жолағын алып тастау
+  for (const [id, lane] of laneElements) {
+    if (!activeIds.has(id)) {
+      lane.remove();
+      laneElements.delete(id);
+    }
+  }
 
-    lane.querySelector(".lane-progress").style.width =
-      Math.min(100, player.progress) + "%";
-
-    lane.style.borderColor = player.color || "#00eaff";
-  });
-
-  const activeIds = new Set(
-    players.map(player => "lane-" + player.id)
-  );
-
-  [...raceLanes.children].forEach(lane => {
-    if (!activeIds.has(lane.id)) lane.remove();
-  });
-
-  // Тек орын өзгергенде ғана жолақтардың орнын ауыстыру
+  // Рейтинг орны өзгергенде ғана DOM ретін жаңарту
   const order = sorted.map(p => p.id).join("|");
 
-  if (order !== lastOrder) {
-    sorted.forEach((player, index) => {
-      const lane = document.getElementById("lane-" + player.id);
-      const current = raceLanes.children[index];
+  if (order !== lastLaneOrder) {
+    const fragment = document.createDocumentFragment();
 
-      if (current !== lane) {
-        raceLanes.insertBefore(lane, current || null);
-      }
-    });
+    for (const player of sorted) {
+      fragment.appendChild(laneElements.get(player.id));
+    }
 
-    lastOrder = order;
+    raceLanes.appendChild(fragment);
+    lastLaneOrder = order;
   }
 
   renderRanking(sorted);
 }
 
+function updateLane(lane, player) {
+  const progress = Math.max(0, Math.min(100, player.progress || 0));
+  const color = player.color || "#00eaff";
+  const modelName = carNames[player.car] || "SUPERCAR";
+
+  lane.style.setProperty("--car-color", color);
+  lane.style.borderColor = color;
+
+  lane.querySelector(".lane-name").textContent = player.name;
+  lane.querySelector(".lane-model").textContent = modelName;
+
+  const track = lane.querySelector(".lane-track");
+  const car = lane.querySelector(".race-car");
+  const bar = lane.querySelector(".lane-progress");
+
+  const carWidth = 100;
+  const available = Math.max(0, track.clientWidth - carWidth);
+  const x = available * progress / 100;
+
+  car.style.transform = `translate3d(${x}px, 0, 0)`;
+  bar.style.width = progress + "%";
+}
+
 function renderRanking(players) {
-  rankingList.innerHTML = "";
+  const topPlayers = players.slice(0, 10);
+  const order = topPlayers.map(p => p.id).join("|");
 
-  players.slice(0, 10).forEach((player, index) => {
-    const item = document.createElement("div");
-    item.className = "ranking-item";
+  if (order !== lastRankingOrder) {
+    rankingList.replaceChildren();
+    rankingElements.clear();
 
-    const position = document.createElement("span");
-    position.textContent = `${index + 1}.`;
+    for (const player of topPlayers) {
+      const item = document.createElement("div");
+      item.className = "ranking-item";
 
-    const name = document.createElement("span");
-    name.textContent = player.name;
+      const position = document.createElement("span");
+      const name = document.createElement("span");
+      const percent = document.createElement("span");
 
-    const percent = document.createElement("span");
-    percent.textContent = Math.round(player.progress) + "%";
+      item.append(position, name, percent);
+      rankingList.appendChild(item);
 
-    item.append(position, name, percent);
-    rankingList.appendChild(item);
+      rankingElements.set(player.id, {
+        item,
+        position,
+        name,
+        percent
+      });
+    }
+
+    lastRankingOrder = order;
+  }
+
+  topPlayers.forEach((player, index) => {
+    const row = rankingElements.get(player.id);
+    if (!row) return;
+
+    row.position.textContent = `${index + 1}.`;
+    row.name.textContent = player.name;
+    row.percent.textContent =
+      Math.round(player.progress) + "%";
   });
 }
 
@@ -225,16 +343,15 @@ socket.on("race:started", () => {
 
   setTimeout(() => {
     countdown.textContent = "";
-    countdownTarget = null;
-  }, 800);
+    countdownEnd = null;
+  }, 700);
 });
 
 socket.on("race:finished", data => {
-  finished = true;
   clearInterval(countdownInterval);
-
   showScreen(resultScreen);
-  podium.innerHTML = "";
+
+  podium.replaceChildren();
 
   const winners = data.winners || [];
 
@@ -252,14 +369,18 @@ socket.on("race:finished", data => {
     position.textContent = positions[index].label;
 
     const car = document.createElement("div");
-    car.textContent = carEmojis[player.car] || "🏎️";
-    car.style.fontSize = "48px";
+    car.className = "podium-car";
+    car.innerHTML = createCarSVG();
+    car.style.setProperty(
+      "--car-color",
+      player.color || "#00eaff"
+    );
 
     const name = document.createElement("h2");
     name.textContent = player.name;
 
     const model = document.createElement("p");
-    model.textContent = cars[player.car] || "Supercar";
+    model.textContent = carNames[player.car] || "SUPERCAR";
 
     card.append(position, car, name, model);
     podium.appendChild(card);
@@ -277,12 +398,16 @@ startBtn.addEventListener("click", () => {
 restartBtn.addEventListener("click", () => {
   socket.emit("race:restart");
 
-  raceLanes.innerHTML = "";
-  rankingList.innerHTML = "";
-  podium.innerHTML = "";
+  raceLanes.replaceChildren();
+  rankingList.replaceChildren();
+  podium.replaceChildren();
 
-  lastOrder = "";
-  countdownTarget = null;
+  laneElements.clear();
+  rankingElements.clear();
+
+  lastLaneOrder = "";
+  lastRankingOrder = "";
+  countdownEnd = null;
 });
 
 socket.on("connect_error", error => {
