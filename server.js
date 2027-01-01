@@ -11,7 +11,9 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
-const RACE_MS = 90000;
+
+// ЖАРЫС ҰЗАҚТЫҒЫ — 60 СЕКУНД
+const RACE_MS = 60000;
 const COUNTDOWN_MS = 3000;
 
 app.use(express.static(path.join(__dirname, "public")));
@@ -21,6 +23,7 @@ app.get("/health", (req, res) => {
 });
 
 let players = new Map();
+
 let race = {
   status: "waiting",
   startedAt: null,
@@ -66,6 +69,7 @@ function finishRace() {
 
   clearInterval(timer);
   timer = null;
+
   race.status = "finished";
 
   for (const p of players.values()) {
@@ -86,6 +90,7 @@ function startRace() {
 
   race.status = "countdown";
   race.countdownEndsAt = Date.now() + COUNTDOWN_MS;
+
   broadcast();
 
   setTimeout(() => {
@@ -101,22 +106,31 @@ function startRace() {
       p.level = 0;
     }
 
-    io.emit("race:started", { duration: RACE_MS });
+    io.emit("race:started", {
+      duration: RACE_MS
+    });
 
     let previous = Date.now();
 
     timer = setInterval(() => {
       const now = Date.now();
-      const dt = Math.min((now - previous) / 1000, 0.1);
+
+      const dt = Math.min(
+        (now - previous) / 1000,
+        0.1
+      );
+
       previous = now;
 
       for (const p of players.values()) {
-        // Дауыс деңгейіне қарай жылдамдық
         const targetSpeed = p.level * 100;
-        p.speed += (targetSpeed - p.speed) * 0.25;
 
-        // Жарыс барысы
-        p.progress += p.speed * dt / 90;
+        p.speed +=
+          (targetSpeed - p.speed) * 0.25;
+
+        p.progress +=
+          p.speed * dt / 90;
+
         p.progress = Math.min(p.progress, 100);
       }
 
@@ -126,6 +140,7 @@ function startRace() {
         finishRace();
       }
     }, 50);
+
   }, COUNTDOWN_MS);
 }
 
@@ -151,6 +166,7 @@ function restartRace() {
 }
 
 io.on("connection", async socket => {
+
   const host = process.env.RENDER_EXTERNAL_URL
     || `${socket.handshake.headers["x-forwarded-proto"] || "http"}://${socket.handshake.headers.host}`;
 
@@ -162,7 +178,11 @@ io.on("connection", async socket => {
       margin: 2
     });
 
-    socket.emit("tv:qr", { qr, joinUrl });
+    socket.emit("tv:qr", {
+      qr,
+      joinUrl
+    });
+
   } catch (err) {
     console.error("QR error:", err);
   }
@@ -170,42 +190,65 @@ io.on("connection", async socket => {
   socket.emit("game:update", state());
 
   socket.on("player:join", data => {
+
     if (race.status !== "waiting") {
-      socket.emit("join:error", "Жарыс басталған. Келесі ойынды күтіңіз.");
+      socket.emit(
+        "join:error",
+        "Жарыс басталған. Келесі ойынды күтіңіз."
+      );
       return;
     }
 
-    const name = String(data?.name || "").trim().slice(0, 20);
+    const name = String(data?.name || "")
+      .trim()
+      .slice(0, 20);
+
     if (!name) return;
 
     const colors = [
-      "#ff3030", "#00aaff", "#ffd700",
-      "#00e676", "#b266ff", "#ff7b00"
+      "#ff3030",
+      "#00aaff",
+      "#ffd700",
+      "#00e676",
+      "#b266ff",
+      "#ff7b00"
     ];
 
     const player = {
       id: socket.id,
       name,
       car: Math.floor(Math.random() * 6),
-      color: colors[Math.floor(Math.random() * colors.length)],
+      color: colors[
+        Math.floor(Math.random() * colors.length)
+      ],
       progress: 0,
       speed: 0,
       level: 0
     };
 
     players.set(socket.id, player);
-    socket.emit("player:joined", { id: socket.id });
+
+    socket.emit("player:joined", {
+      id: socket.id
+    });
+
     broadcast();
   });
 
   socket.on("player:voice", data => {
+
     const p = players.get(socket.id);
+
     if (!p || race.status !== "racing") return;
 
     const level = Number(data?.level);
+
     if (!Number.isFinite(level)) return;
 
-    p.level = Math.max(0, Math.min(1, level));
+    p.level = Math.max(
+      0,
+      Math.min(1, level)
+    );
   });
 
   socket.on("race:start", () => {
@@ -213,17 +256,27 @@ io.on("connection", async socket => {
   });
 
   socket.on("race:restart", () => {
-    if (race.status === "finished" || race.status === "waiting") {
+
+    if (
+      race.status === "finished" ||
+      race.status === "waiting"
+    ) {
       restartRace();
     }
+
   });
 
   socket.on("disconnect", () => {
     players.delete(socket.id);
     broadcast();
   });
+
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`VOICE CAR RACE running on port ${PORT}`);
+  console.log(
+    `VOICE CAR RACE running on port ${PORT}`
+  );
+
+  console.log("Race duration: 60 seconds");
 });
